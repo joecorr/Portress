@@ -3,12 +3,12 @@ import { useEffect } from "react";
 import * as THREE from "three";
 
 export default function TractorTrailer() {
-  // Load the high-quality custom-generated noir tractor trailer
-  const { scene } = useGLTF("/models/noir-tractor-trailer.glb");
+  // Load the angular modern tractor trailer
+  const { scene } = useGLTF("/models/angular-modern-truck.glb");
 
   useEffect(() => {
     if (scene) {
-      console.log("Noir tractor trailer model loaded successfully");
+      console.log("Angular modern tractor trailer loaded successfully");
       
       // Enable shadows and optimize materials for noir aesthetic
       scene.traverse((child) => {
@@ -55,4 +55,4 @@ export default function TractorTrailer() {
 }
 
 // Preload the model for better performance
-useGLTF.preload("/models/noir-tractor-trailer.glb");
+useGLTF.preload("/models/angular-modern-truck.glb");
