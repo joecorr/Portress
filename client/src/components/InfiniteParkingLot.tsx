@@ -5,22 +5,24 @@ import { useMemo } from "react";
 
 // Vehicle configurations with normalized scaling to roughly similar real-world sizes
 const VEHICLE_CONFIGS = [
-  { path: "/models/milk-truck.glb", scale: 0.5, yOffset: 0, name: "Milk Truck" },
-  { path: "/models/toy-car.glb", scale: 1.2, yOffset: 0, name: "Toy Car" },
-  { path: "/models/delivery-truck.glb", scale: 2.5, yOffset: 0, name: "Delivery Truck" },
-  { path: "/models/pickup.glb", scale: 2.5, yOffset: 0, name: "Pickup" },
-  { path: "/models/semi-truck.glb", scale: 2.5, yOffset: 0, name: "Semi Truck" },
+  { path: "/models/milk-truck.glb", scale: 0.5, yOffset: 0, rotation: 0, name: "Milk Truck" },
+  { path: "/models/toy-car.glb", scale: 1.5, yOffset: 0, rotation: 0, name: "Toy Car" },
+  { path: "/models/delivery-truck.glb", scale: 2.5, yOffset: 2.5, rotation: 0, name: "Delivery Truck" },
+  { path: "/models/pickup.glb", scale: 2.5, yOffset: 2.5, rotation: 0, name: "Pickup" },
+  { path: "/models/semi-truck.glb", scale: 2.5, yOffset: 2.5, rotation: Math.PI / 2, name: "Semi Truck" },
 ];
 
 function VehicleInstance({ 
   modelPath, 
   position, 
-  rotation, 
+  rotation,
+  additionalRotation,
   scale 
 }: { 
   modelPath: string; 
   position: [number, number, number]; 
   rotation: number;
+  additionalRotation: number;
   scale: number;
 }) {
   const { scene } = useGLTF(modelPath);
@@ -40,7 +42,7 @@ function VehicleInstance({
     <primitive 
       object={clonedScene} 
       position={position}
-      rotation={[0, rotation, 0]}
+      rotation={[0, rotation + additionalRotation, 0]}
       scale={scale}
     />
   );
@@ -97,6 +99,7 @@ export default function InfiniteParkingLot() {
             modelPath={config.path}
             position={[x, y, z]}
             rotation={0}
+            additionalRotation={config.rotation}
             scale={config.scale}
           />
         );
