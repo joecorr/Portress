@@ -3,12 +3,13 @@ import { useTexture } from "@react-three/drei";
 import * as THREE from "three";
 import { useMemo } from "react";
 
-// Vehicle configurations with normalized scaling
+// Vehicle configurations with normalized scaling to roughly similar real-world sizes
 const VEHICLE_CONFIGS = [
-  { path: "/models/milk-truck.glb", scale: 0.5, yOffset: 0 },
-  { path: "/models/toy-car.glb", scale: 1.2, yOffset: 0 },
-  { path: "/models/antique-camera.glb", scale: 8, yOffset: 0 },
-  { path: "/models/truck-sample.glb", scale: 3, yOffset: 0 },
+  { path: "/models/milk-truck.glb", scale: 0.5, yOffset: 0, name: "Milk Truck" },
+  { path: "/models/toy-car.glb", scale: 1.2, yOffset: 0, name: "Toy Car" },
+  { path: "/models/delivery-truck.glb", scale: 2.5, yOffset: 0, name: "Delivery Truck" },
+  { path: "/models/pickup.glb", scale: 2.5, yOffset: 0, name: "Pickup" },
+  { path: "/models/semi-truck.glb", scale: 2.5, yOffset: 0, name: "Semi Truck" },
 ];
 
 function VehicleInstance({ 
@@ -50,7 +51,7 @@ export default function InfiniteParkingLot() {
   
   useMemo(() => {
     asphaltTexture.wrapS = asphaltTexture.wrapT = THREE.RepeatWrapping;
-    asphaltTexture.repeat.set(20, 10);
+    asphaltTexture.repeat.set(25, 10);
   }, [asphaltTexture]);
 
   const parkingSpotWidth = 8;
