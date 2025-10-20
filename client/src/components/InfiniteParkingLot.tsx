@@ -1,15 +1,14 @@
 import { useGLTF } from "@react-three/drei";
 import { useTexture } from "@react-three/drei";
 import * as THREE from "three";
-import { useMemo } from "react";
+import { useMemo, useState, useEffect } from "react";
 
 // Vehicle configurations with normalized scaling to roughly similar real-world sizes
 const VEHICLE_CONFIGS = [
-  { path: "/models/milk-truck.glb", scale: 0.5, yOffset: 0, rotation: 0, name: "Milk Truck" },
-  { path: "/models/toy-car.glb", scale: 1.5, yOffset: 0, rotation: 0, name: "Toy Car" },
-  { path: "/models/delivery-truck.glb", scale: 2.5, yOffset: 2.5, rotation: 0, name: "Delivery Truck" },
-  { path: "/models/pickup.glb", scale: 2.5, yOffset: 2.5, rotation: 0, name: "Pickup" },
-  { path: "/models/semi-truck.glb", scale: 2.5, yOffset: 2.5, rotation: Math.PI / 2, name: "Semi Truck" },
+  { path: "/models/milk-truck.glb", scale: 0.5, rotation: 0, name: "Milk Truck" },
+  { path: "/models/delivery-truck.glb", scale: 2.5, rotation: 0, name: "Delivery Truck" },
+  { path: "/models/pickup.glb", scale: 2.5, rotation: 0, name: "Pickup" },
+  { path: "/models/semi-truck.glb", scale: 2.5, rotation: -Math.PI / 2, name: "Semi Truck" },
 ];
 
 function VehicleInstance({ 
@@ -26,6 +25,7 @@ function VehicleInstance({
   scale: number;
 }) {
   const { scene } = useGLTF(modelPath);
+  const [groundOffset, setGroundOffset] = useState(0);
   
   const clonedScene = useMemo(() => {
     const cloned = scene.clone();
@@ -38,10 +38,20 @@ function VehicleInstance({
     return cloned;
   }, [scene]);
 
+  useEffect(() => {
+    const tempScene = clonedScene.clone();
+    tempScene.scale.set(scale, scale, scale);
+    tempScene.updateMatrixWorld(true);
+    
+    const box = new THREE.Box3().setFromObject(tempScene);
+    const offset = -box.min.y;
+    setGroundOffset(offset);
+  }, [clonedScene, scale]);
+
   return (
     <primitive 
       object={clonedScene} 
-      position={position}
+      position={[position[0], position[1] + groundOffset, position[2]]}
       rotation={[0, rotation + additionalRotation, 0]}
       scale={scale}
     />
@@ -90,7 +100,7 @@ export default function InfiniteParkingLot() {
       {/* Render one of each vehicle model */}
       {VEHICLE_CONFIGS.map((config, index) => {
         const x = (index - VEHICLE_CONFIGS.length / 2 + 0.5) * parkingSpotWidth;
-        const y = config.yOffset;
+        const y = 0;
         const z = 0;
         
         return (
