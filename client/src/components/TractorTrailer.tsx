@@ -47,7 +47,7 @@ export default function TractorTrailer() {
       <primitive 
         object={scene} 
         scale={2.5}
-        position={[0, 0, 0]}
+        position={[0, 2.5, 0]}
         rotation={[0, Math.PI * 0.75, 0]}
       />
     </group>
