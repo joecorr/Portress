@@ -3,6 +3,7 @@ import { OrbitControls, Stats, Environment } from "@react-three/drei";
 import * as THREE from "three";
 import TractorTrailer from "./TractorTrailer";
 import NoirPostProcessing from "./NoirPostProcessing";
+import GravelLot from "./GravelLot";
 
 export default function Scene() {
   const [enablePostProcessing, setEnablePostProcessing] = useState(true);
@@ -55,25 +56,8 @@ export default function Scene() {
       {/* Ambient light - very low to maintain noir darkness */}
       <ambientLight intensity={0.1} />
 
-      {/* Ground plane to receive shadows */}
-      <mesh
-        rotation={[-Math.PI / 2, 0, 0]}
-        position={[0, 0, 0]}
-        receiveShadow
-      >
-        <planeGeometry args={[100, 100]} />
-        <meshStandardMaterial
-          color="#1a1a1a"
-          roughness={0.8}
-          metalness={0.2}
-        />
-      </mesh>
-
-      {/* Grid helper for spatial reference */}
-      <gridHelper
-        args={[50, 50, "#333333", "#1a1a1a"]}
-        position={[0, 0.01, 0]}
-      />
+      {/* Gravel Lot with Chainlink Fence */}
+      <GravelLot />
 
       {/* Tractor Trailer Model */}
       <TractorTrailer />
