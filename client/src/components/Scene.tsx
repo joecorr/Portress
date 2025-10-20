@@ -1,9 +1,8 @@
 import { useEffect, useState } from "react";
 import { OrbitControls, Stats, Environment } from "@react-three/drei";
 import * as THREE from "three";
-import TractorTrailer from "./TractorTrailer";
 import NoirPostProcessing from "./NoirPostProcessing";
-import GravelLot from "./GravelLot";
+import InfiniteParkingLot from "./InfiniteParkingLot";
 
 export default function Scene() {
   const [enablePostProcessing, setEnablePostProcessing] = useState(true);
@@ -56,21 +55,18 @@ export default function Scene() {
       {/* Ambient light - very low to maintain noir darkness */}
       <ambientLight intensity={0.1} />
 
-      {/* Gravel Lot with Chainlink Fence */}
-      <GravelLot />
+      {/* Infinite Parking Lot with Multiple Vehicle Models */}
+      <InfiniteParkingLot />
 
-      {/* Tractor Trailer Model */}
-      <TractorTrailer />
-
-      {/* Camera Controls - Orbit around the model */}
+      {/* Camera Controls - Orbit and explore the parking lot */}
       <OrbitControls
         enablePan={true}
         enableZoom={true}
         enableRotate={true}
-        minDistance={5}
-        maxDistance={50}
-        maxPolarAngle={Math.PI / 2}
-        target={[0, 2, 0]}
+        minDistance={10}
+        maxDistance={200}
+        maxPolarAngle={Math.PI / 2.2}
+        target={[0, 0, 0]}
       />
 
       {/* Performance Stats */}

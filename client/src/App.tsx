@@ -11,10 +11,10 @@ function App() {
       <Canvas
         shadows
         camera={{
-          position: [15, 10, 15],
-          fov: 35,
+          position: [30, 25, 30],
+          fov: 50,
           near: 0.1,
-          far: 1000
+          far: 2000
         }}
         gl={{
           antialias: false, // Disabled for post-processing
