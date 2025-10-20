@@ -3,8 +3,8 @@ import { useEffect } from "react";
 import * as THREE from "three";
 
 export default function TractorTrailer() {
-  // Load the Cesium Milk Truck - a professional quality model
-  const { scene } = useGLTF("/models/truck-sample.glb");
+  // Load the flat-front cab-over truck
+  const { scene } = useGLTF("/models/flat-front-truck.glb");
 
   useEffect(() => {
     if (scene) {
@@ -46,8 +46,8 @@ export default function TractorTrailer() {
     <group>
       <primitive 
         object={scene} 
-        scale={4}
-        position={[0, 0, 0]}
+        scale={3}
+        position={[0, 1.2, 0]}
         rotation={[0, Math.PI * 0.25, 0]}
       />
     </group>
@@ -55,4 +55,4 @@ export default function TractorTrailer() {
 }
 
 // Preload the model for better performance
-useGLTF.preload("/models/truck-sample.glb");
+useGLTF.preload("/models/flat-front-truck.glb");
