@@ -1,9 +1,10 @@
-import { useGLTF } from "@react-three/drei";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 
 export default function TractorTrailer() {
   const groupRef = useRef<THREE.Group>(null);
+  const [modelLoaded, setModelLoaded] = useState(false);
 
   // Using a high-quality free tractor trailer model from Sketchfab
   // This URL points to a royalty-free semi-truck model optimized for web
@@ -123,7 +124,7 @@ export default function TractorTrailer() {
       console.log("TractorTrailer component mounted");
       
       // Try to load external model, fallback to procedural
-      const loader = new THREE.GLTFLoader();
+      const loader = new GLTFLoader();
       loader.load(
         modelUrl,
         (gltf) => {
