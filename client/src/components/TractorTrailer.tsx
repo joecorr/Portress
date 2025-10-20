@@ -3,12 +3,12 @@ import { useEffect } from "react";
 import * as THREE from "three";
 
 export default function TractorTrailer() {
-  // Load the angular modern tractor trailer
-  const { scene } = useGLTF("/models/angular-modern-truck.glb");
+  // Load the Cesium Milk Truck - a professional quality model
+  const { scene } = useGLTF("/models/truck-sample.glb");
 
   useEffect(() => {
     if (scene) {
-      console.log("Angular modern tractor trailer loaded successfully");
+      console.log("Truck model loaded successfully");
       
       // Enable shadows and optimize materials for noir aesthetic
       scene.traverse((child) => {
@@ -38,7 +38,7 @@ export default function TractorTrailer() {
         }
       });
       
-      console.log("Tractor trailer optimized for noir cinematography");
+      console.log("Truck optimized for noir rendering");
     }
   }, [scene]);
 
@@ -46,13 +46,13 @@ export default function TractorTrailer() {
     <group>
       <primitive 
         object={scene} 
-        scale={2.5}
-        position={[0, 0.8, 0]}
-        rotation={[0, Math.PI * 0.75, 0]}
+        scale={4}
+        position={[0, 0, 0]}
+        rotation={[0, Math.PI * 0.25, 0]}
       />
     </group>
   );
 }
 
 // Preload the model for better performance
-useGLTF.preload("/models/angular-modern-truck.glb");
+useGLTF.preload("/models/truck-sample.glb");
