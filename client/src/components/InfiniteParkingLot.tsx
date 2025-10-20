@@ -1,7 +1,8 @@
 import { useGLTF } from "@react-three/drei";
 import { useTexture } from "@react-three/drei";
+import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { useMemo, useState, useEffect } from "react";
+import { useMemo, useState, useEffect, useRef } from "react";
 
 // Vehicle configurations with normalized scaling to roughly similar real-world sizes
 const VEHICLE_CONFIGS = [
@@ -26,6 +27,8 @@ function VehicleInstance({
 }) {
   const { scene } = useGLTF(modelPath);
   const [groundOffset, setGroundOffset] = useState(0);
+  const groupRef = useRef<THREE.Group>(null);
+  const timeOffset = useMemo(() => Math.random() * Math.PI * 2, []);
   
   const clonedScene = useMemo(() => {
     const cloned = scene.clone();
@@ -48,13 +51,31 @@ function VehicleInstance({
     setGroundOffset(offset);
   }, [clonedScene, scale]);
 
+  useFrame((state) => {
+    if (groupRef.current) {
+      const time = state.clock.elapsedTime + timeOffset;
+      
+      const rumbleX = Math.sin(time * 15) * 0.003;
+      const rumbleZ = Math.cos(time * 12) * 0.003;
+      const rumbleY = Math.sin(time * 20) * 0.002;
+      
+      groupRef.current.position.x = position[0] + rumbleX;
+      groupRef.current.position.y = position[1] + groundOffset + rumbleY;
+      groupRef.current.position.z = position[2] + rumbleZ;
+      
+      groupRef.current.rotation.x = Math.sin(time * 8) * 0.002;
+      groupRef.current.rotation.z = Math.cos(time * 10) * 0.002;
+    }
+  });
+
   return (
-    <primitive 
-      object={clonedScene} 
-      position={[position[0], position[1] + groundOffset, position[2]]}
-      rotation={[0, rotation + additionalRotation, 0]}
-      scale={scale}
-    />
+    <group ref={groupRef}>
+      <primitive 
+        object={clonedScene} 
+        rotation={[0, rotation + additionalRotation, 0]}
+        scale={scale}
+      />
+    </group>
   );
 }
 
