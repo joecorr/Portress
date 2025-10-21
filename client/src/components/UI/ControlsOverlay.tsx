@@ -11,6 +11,9 @@ export default function ControlsOverlay() {
   const [vehicleStates, setVehicleStates] = useState<string[]>(
     VEHICLE_NAMES.map(() => "parked")
   );
+  const [trailerAttached, setTrailerAttached] = useState<boolean[]>(
+    VEHICLE_NAMES.map(() => false)
+  );
 
   // Simple FPS counter
   useEffect(() => {
@@ -72,6 +75,19 @@ export default function ControlsOverlay() {
     }));
     
     setSelectedVehicle(null);
+  };
+
+  const toggleTrailer = (vehicleIndex: number) => {
+    const newAttached = !trailerAttached[vehicleIndex];
+    setTrailerAttached(prev => {
+      const newStates = [...prev];
+      newStates[vehicleIndex] = newAttached;
+      return newStates;
+    });
+    
+    window.dispatchEvent(new CustomEvent('toggleTrailer', {
+      detail: { vehicleIndex, attach: newAttached }
+    }));
   };
 
   return (
@@ -156,29 +172,40 @@ export default function ControlsOverlay() {
             
             <div className="space-y-2 mb-3">
               {VEHICLE_NAMES.map((name, idx) => (
-                <button
-                  key={idx}
-                  onClick={() => vehicleStates[idx] === "parked" && setSelectedVehicle(idx)}
-                  disabled={vehicleStates[idx] !== "parked"}
-                  className={`w-full px-3 py-2 rounded text-left text-xs transition-colors ${
-                    vehicleStates[idx] === "on_mission"
-                      ? "bg-green-900/50 text-green-400 cursor-not-allowed"
-                      : selectedVehicle === idx
-                      ? "bg-white text-black"
-                      : "bg-white/10 text-white hover:bg-white/20"
-                  }`}
-                >
-                  <div className="flex justify-between items-center">
-                    <span className="font-medium">{name}</span>
-                    <span className={`text-[10px] px-2 py-0.5 rounded ${
-                      vehicleStates[idx] === "parked" 
-                        ? "bg-gray-700 text-gray-300"
-                        : "bg-green-700 text-green-200"
-                    }`}>
-                      {vehicleStates[idx] === "parked" ? "PARKED" : "ON MISSION"}
-                    </span>
-                  </div>
-                </button>
+                <div key={idx} className="space-y-1">
+                  <button
+                    onClick={() => vehicleStates[idx] === "parked" && setSelectedVehicle(idx)}
+                    disabled={vehicleStates[idx] !== "parked"}
+                    className={`w-full px-3 py-2 rounded text-left text-xs transition-colors ${
+                      vehicleStates[idx] === "on_mission"
+                        ? "bg-green-900/50 text-green-400 cursor-not-allowed"
+                        : selectedVehicle === idx
+                        ? "bg-white text-black"
+                        : "bg-white/10 text-white hover:bg-white/20"
+                    }`}
+                  >
+                    <div className="flex justify-between items-center">
+                      <span className="font-medium">{name}</span>
+                      <span className={`text-[10px] px-2 py-0.5 rounded ${
+                        vehicleStates[idx] === "parked" 
+                          ? "bg-gray-700 text-gray-300"
+                          : "bg-green-700 text-green-200"
+                      }`}>
+                        {vehicleStates[idx] === "parked" ? "PARKED" : "ON MISSION"}
+                      </span>
+                    </div>
+                  </button>
+                  <button
+                    onClick={() => toggleTrailer(idx)}
+                    className={`w-full px-2 py-1 rounded text-[10px] transition-colors ${
+                      trailerAttached[idx]
+                        ? "bg-blue-600 text-white hover:bg-blue-700"
+                        : "bg-white/10 text-white/60 hover:bg-white/20"
+                    }`}
+                  >
+                    {trailerAttached[idx] ? "✓ Trailer Attached" : "Attach Trailer"}
+                  </button>
+                </div>
               ))}
             </div>
             

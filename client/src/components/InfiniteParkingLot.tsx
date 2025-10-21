@@ -4,6 +4,118 @@ import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { useMemo, useState, useEffect, useRef } from "react";
 
+// Trailer component with simplified physics
+function Trailer({ 
+  hitchPosRef, 
+  hitchRotRef 
+}: { 
+  hitchPosRef: React.MutableRefObject<[number, number, number]>;
+  hitchRotRef: React.MutableRefObject<number>;
+}) {
+  const groupRef = useRef<THREE.Group>(null);
+  const [initialPos] = useState(() => [
+    hitchPosRef.current[0],
+    hitchPosRef.current[1],
+    hitchPosRef.current[2] - 4
+  ] as [number, number, number]);
+  const trailerPosRef = useRef<[number, number, number]>(initialPos);
+  const trailerRotRef = useRef(hitchRotRef.current);
+  const velocityRef = useRef<[number, number]>([0, 0]);
+  
+  const trailerLength = 5.5;
+  const trailerWidth = 2.8;
+  const trailerHeight = 0.8;
+  const hitchOffset = 2.0;
+  
+  useFrame(() => {
+    if (!groupRef.current) return;
+    
+    const hitchPosition = hitchPosRef.current;
+    const hitchRotation = hitchRotRef.current;
+    
+    const targetHitchX = hitchPosition[0] - Math.sin(hitchRotation) * hitchOffset;
+    const targetHitchZ = hitchPosition[2] - Math.cos(hitchRotation) * hitchOffset;
+    
+    const trailerCenterX = trailerPosRef.current[0];
+    const trailerCenterZ = trailerPosRef.current[2];
+    
+    const dx = targetHitchX - trailerCenterX;
+    const dz = targetHitchZ - trailerCenterZ;
+    
+    const stiffness = 0.12;
+    const damping = 0.88;
+    
+    velocityRef.current[0] += dx * stiffness;
+    velocityRef.current[1] += dz * stiffness;
+    
+    velocityRef.current[0] *= damping;
+    velocityRef.current[1] *= damping;
+    
+    trailerPosRef.current[0] += velocityRef.current[0];
+    trailerPosRef.current[2] += velocityRef.current[1];
+    
+    const targetRot = Math.atan2(dx, dz);
+    const rotDiff = targetRot - trailerRotRef.current;
+    let normalizedRotDiff = rotDiff;
+    
+    if (normalizedRotDiff > Math.PI) normalizedRotDiff -= Math.PI * 2;
+    if (normalizedRotDiff < -Math.PI) normalizedRotDiff += Math.PI * 2;
+    
+    trailerRotRef.current += normalizedRotDiff * 0.1;
+    
+    groupRef.current.position.set(
+      trailerPosRef.current[0],
+      trailerPosRef.current[1],
+      trailerPosRef.current[2]
+    );
+    groupRef.current.rotation.y = trailerRotRef.current;
+  });
+  
+  return (
+    <group ref={groupRef}>
+      {/* Trailer bed */}
+      <mesh position={[0, trailerHeight / 2, 0]} castShadow receiveShadow>
+        <boxGeometry args={[trailerWidth, trailerHeight, trailerLength]} />
+        <meshStandardMaterial color="#2a2a2a" roughness={0.8} metalness={0.3} />
+      </mesh>
+      
+      {/* Trailer sides */}
+      <mesh position={[trailerWidth / 2 + 0.05, trailerHeight + 0.3, 0]} castShadow>
+        <boxGeometry args={[0.1, 0.6, trailerLength]} />
+        <meshStandardMaterial color="#1a1a1a" roughness={0.7} metalness={0.2} />
+      </mesh>
+      <mesh position={[-trailerWidth / 2 - 0.05, trailerHeight + 0.3, 0]} castShadow>
+        <boxGeometry args={[0.1, 0.6, trailerLength]} />
+        <meshStandardMaterial color="#1a1a1a" roughness={0.7} metalness={0.2} />
+      </mesh>
+      <mesh position={[0, trailerHeight + 0.3, trailerLength / 2 + 0.05]} castShadow>
+        <boxGeometry args={[trailerWidth, 0.6, 0.1]} />
+        <meshStandardMaterial color="#1a1a1a" roughness={0.7} metalness={0.2} />
+      </mesh>
+      
+      {/* Wheels */}
+      {[-1.5, 1.5].map((x, idx) => (
+        <group key={idx}>
+          <mesh position={[x, 0.25, -1.5]} rotation={[0, 0, Math.PI / 2]} castShadow>
+            <cylinderGeometry args={[0.35, 0.35, 0.3, 12]} />
+            <meshStandardMaterial color="#111111" roughness={0.9} />
+          </mesh>
+          <mesh position={[x, 0.25, 1.5]} rotation={[0, 0, Math.PI / 2]} castShadow>
+            <cylinderGeometry args={[0.35, 0.35, 0.3, 12]} />
+            <meshStandardMaterial color="#111111" roughness={0.9} />
+          </mesh>
+        </group>
+      ))}
+      
+      {/* Hitch connector */}
+      <mesh position={[0, 0.4, trailerLength / 2 + 0.5]} castShadow>
+        <boxGeometry args={[0.2, 0.2, 1]} />
+        <meshStandardMaterial color="#444444" metalness={0.7} roughness={0.4} />
+      </mesh>
+    </group>
+  );
+}
+
 // Floating lamppost component (just the light fixture, no post)
 function FloatingLamppost({ position }: { position: [number, number, number] }) {
   const bobOffset = useMemo(() => Math.random() * Math.PI * 2, []);
@@ -110,7 +222,9 @@ function VehicleInstance({
   vehicleIndex,
   onMission,
   palletPositions,
-  onMissionComplete
+  onMissionComplete,
+  hitchPositionRef,
+  hitchRotationRef
 }: { 
   modelPath: string; 
   position: [number, number, number]; 
@@ -121,6 +235,8 @@ function VehicleInstance({
   onMission: boolean;
   palletPositions: [number, number, number][];
   onMissionComplete: (index: number) => void;
+  hitchPositionRef: React.MutableRefObject<[number, number, number]>;
+  hitchRotationRef: React.MutableRefObject<number>;
 }) {
   const { scene } = useGLTF(modelPath);
   const [groundOffset, setGroundOffset] = useState(0);
@@ -261,6 +377,13 @@ function VehicleInstance({
       groupRef.current.rotation.z = Math.cos(time * 10) * 0.002;
       groupRef.current.rotation.y = currentRot + additionalRotation;
     }
+    
+    hitchPositionRef.current = [
+      currentPosRef.current[0],
+      currentPosRef.current[1],
+      currentPosRef.current[2]
+    ];
+    hitchRotationRef.current = currentRotRef.current + additionalRotation;
   });
 
   return (
@@ -278,6 +401,16 @@ export default function InfiniteParkingLot() {
   const [vehicleMissions, setVehicleMissions] = useState<boolean[]>(
     VEHICLE_CONFIGS.map(() => false)
   );
+  const [trailerAttachments, setTrailerAttachments] = useState<boolean[]>(
+    VEHICLE_CONFIGS.map(() => false)
+  );
+  
+  const vehicleHitchRefs = useMemo(() => 
+    VEHICLE_CONFIGS.map(() => ({
+      positionRef: { current: [0, 0, 0] as [number, number, number] },
+      rotationRef: { current: 0 }
+    })), 
+  []);
   
   useMemo(() => {
     asphaltTexture.wrapS = asphaltTexture.wrapT = THREE.RepeatWrapping;
@@ -296,6 +429,21 @@ export default function InfiniteParkingLot() {
 
     window.addEventListener('startMission', handleMissionStart as EventListener);
     return () => window.removeEventListener('startMission', handleMissionStart as EventListener);
+  }, []);
+
+  useEffect(() => {
+    const handleTrailerToggle = (e: CustomEvent) => {
+      const vehicleIndex = e.detail.vehicleIndex;
+      const attach = e.detail.attach;
+      setTrailerAttachments(prev => {
+        const newAttachments = [...prev];
+        newAttachments[vehicleIndex] = attach;
+        return newAttachments;
+      });
+    };
+
+    window.addEventListener('toggleTrailer', handleTrailerToggle as EventListener);
+    return () => window.removeEventListener('toggleTrailer', handleTrailerToggle as EventListener);
   }, []);
 
   const handleMissionComplete = (vehicleIndex: number) => {
@@ -426,6 +574,21 @@ export default function InfiniteParkingLot() {
             onMission={vehicleMissions[index]}
             palletPositions={palletPositions}
             onMissionComplete={handleMissionComplete}
+            hitchPositionRef={vehicleHitchRefs[index].positionRef}
+            hitchRotationRef={vehicleHitchRefs[index].rotationRef}
+          />
+        );
+      })}
+
+      {/* Render trailers for vehicles that have them attached */}
+      {VEHICLE_CONFIGS.map((_, index) => {
+        if (!trailerAttachments[index]) return null;
+        
+        return (
+          <Trailer
+            key={`trailer-${index}`}
+            hitchPosRef={vehicleHitchRefs[index].positionRef}
+            hitchRotRef={vehicleHitchRefs[index].rotationRef}
           />
         );
       })}
