@@ -124,6 +124,13 @@ function FloatingLamppost({ position }: { position: [number, number, number] }) 
   const bobOffset = useMemo(() => Math.random() * Math.PI * 2, []);
   const groupRef = useRef<THREE.Group>(null);
   const spotLightRef = useRef<THREE.SpotLight>(null);
+  const targetRef = useRef<THREE.Object3D>(null);
+  
+  useEffect(() => {
+    if (spotLightRef.current && targetRef.current) {
+      spotLightRef.current.target = targetRef.current;
+    }
+  }, []);
   
   useFrame((state) => {
     if (groupRef.current) {
@@ -153,6 +160,9 @@ function FloatingLamppost({ position }: { position: [number, number, number] }) 
         />
       </mesh>
       
+      {/* Spotlight target positioned directly below */}
+      <object3D ref={targetRef} position={[0, -10, 0]} />
+      
       {/* Spot light creating cone below */}
       <spotLight 
         ref={spotLightRef}
@@ -163,7 +173,6 @@ function FloatingLamppost({ position }: { position: [number, number, number] }) 
         distance={20}
         color="#fff8e1"
         castShadow
-        target-position={[0, -10, 0]}
       />
       
       {/* Helper point light for ambient fill */}

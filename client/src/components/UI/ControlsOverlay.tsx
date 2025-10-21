@@ -6,6 +6,9 @@ const VEHICLE_NAMES = ["Milk Truck", "Delivery Truck", "Pickup", "Semi Truck"];
 export default function ControlsOverlay() {
   const [showControls, setShowControls] = useState(true);
   const [postProcessingEnabled, setPostProcessingEnabled] = useState(true);
+  const [blackAndWhite, setBlackAndWhite] = useState(true);
+  const [filmGrain, setFilmGrain] = useState(true);
+  const [vignette, setVignette] = useState(true);
   const [fps, setFps] = useState(60);
   const [selectedVehicle, setSelectedVehicle] = useState<number | null>(null);
   const [vehicleStates, setVehicleStates] = useState<string[]>(
@@ -57,7 +60,23 @@ export default function ControlsOverlay() {
     
     // Dispatch custom event for Scene component
     window.dispatchEvent(new CustomEvent('togglePostProcessing', {
-      detail: { enabled: newState }
+      detail: { 
+        enabled: newState,
+        blackAndWhite: newState ? blackAndWhite : false,
+        filmGrain: newState ? filmGrain : false,
+        vignette: newState ? vignette : false
+      }
+    }));
+  };
+
+  const updateEffectSettings = (bw: boolean, grain: boolean, vig: boolean) => {
+    window.dispatchEvent(new CustomEvent('togglePostProcessing', {
+      detail: { 
+        enabled: postProcessingEnabled,
+        blackAndWhite: bw,
+        filmGrain: grain,
+        vignette: vig
+      }
     }));
   };
 
@@ -123,20 +142,58 @@ export default function ControlsOverlay() {
                 <h3 className="font-semibold mb-2 text-white/80">Noir Effects:</h3>
                 <button
                   onClick={togglePostProcessing}
-                  className={`w-full px-4 py-2 rounded-md transition-colors ${
+                  className={`w-full px-4 py-2 rounded-md transition-colors mb-3 ${
                     postProcessingEnabled
                       ? "bg-white text-black hover:bg-white/90"
                       : "bg-white/20 text-white hover:bg-white/30"
                   }`}
                 >
-                  {postProcessingEnabled ? "Disable" : "Enable"} Post-Processing
+                  {postProcessingEnabled ? "Disable All" : "Enable All"}
                 </button>
-                <p className="text-xs text-white/50 mt-2">
-                  {postProcessingEnabled 
-                    ? "B&W Conversion, Film Grain & Vignette Active"
-                    : "Viewing raw 3D render"
-                  }
-                </p>
+                
+                {postProcessingEnabled && (
+                  <div className="space-y-2 pl-2 border-l-2 border-white/20">
+                    <label className="flex items-center justify-between text-sm cursor-pointer">
+                      <span className="text-white/70">Black & White</span>
+                      <input
+                        type="checkbox"
+                        checked={blackAndWhite}
+                        onChange={(e) => {
+                          const newVal = e.target.checked;
+                          setBlackAndWhite(newVal);
+                          updateEffectSettings(newVal, filmGrain, vignette);
+                        }}
+                        className="w-4 h-4"
+                      />
+                    </label>
+                    <label className="flex items-center justify-between text-sm cursor-pointer">
+                      <span className="text-white/70">Film Grain</span>
+                      <input
+                        type="checkbox"
+                        checked={filmGrain}
+                        onChange={(e) => {
+                          const newVal = e.target.checked;
+                          setFilmGrain(newVal);
+                          updateEffectSettings(blackAndWhite, newVal, vignette);
+                        }}
+                        className="w-4 h-4"
+                      />
+                    </label>
+                    <label className="flex items-center justify-between text-sm cursor-pointer">
+                      <span className="text-white/70">Vignette</span>
+                      <input
+                        type="checkbox"
+                        checked={vignette}
+                        onChange={(e) => {
+                          const newVal = e.target.checked;
+                          setVignette(newVal);
+                          updateEffectSettings(blackAndWhite, filmGrain, newVal);
+                        }}
+                        className="w-4 h-4"
+                      />
+                    </label>
+                  </div>
+                )}
               </div>
             </div>
           </Card>

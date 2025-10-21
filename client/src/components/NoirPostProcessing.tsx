@@ -5,7 +5,17 @@ import { blackWhiteShader } from "../shaders/blackWhiteShader";
 import { filmGrainShader } from "../shaders/filmGrainShader";
 import { vignetteShader } from "../shaders/vignetteShader";
 
-export default function NoirPostProcessing() {
+interface NoirPostProcessingProps {
+  blackAndWhite: boolean;
+  filmGrain: boolean;
+  vignette: boolean;
+}
+
+export default function NoirPostProcessing({ 
+  blackAndWhite, 
+  filmGrain, 
+  vignette 
+}: NoirPostProcessingProps) {
   const { gl, scene, camera, size } = useThree();
   const composerRef = useRef<EffectComposer | null>(null);
 
@@ -47,6 +57,13 @@ export default function NoirPostProcessing() {
       composerRef.current.setSize(size.width, size.height);
     }
   }, [size]);
+
+  // Update effect enabled states
+  useEffect(() => {
+    passes.bw.enabled = blackAndWhite;
+    passes.grain.enabled = filmGrain;
+    passes.vignette.enabled = vignette;
+  }, [blackAndWhite, filmGrain, vignette, passes]);
 
   // Render with composer
   useFrame(() => {

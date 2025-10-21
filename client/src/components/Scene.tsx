@@ -6,11 +6,17 @@ import InfiniteParkingLot from "./InfiniteParkingLot";
 
 export default function Scene() {
   const [enablePostProcessing, setEnablePostProcessing] = useState(true);
+  const [blackAndWhite, setBlackAndWhite] = useState(true);
+  const [filmGrain, setFilmGrain] = useState(true);
+  const [vignette, setVignette] = useState(true);
 
   // Listen for toggle events from UI
   useEffect(() => {
     const handleToggle = (e: CustomEvent) => {
       setEnablePostProcessing(e.detail.enabled);
+      if (e.detail.blackAndWhite !== undefined) setBlackAndWhite(e.detail.blackAndWhite);
+      if (e.detail.filmGrain !== undefined) setFilmGrain(e.detail.filmGrain);
+      if (e.detail.vignette !== undefined) setVignette(e.detail.vignette);
     };
     
     window.addEventListener('togglePostProcessing', handleToggle as EventListener);
@@ -73,7 +79,13 @@ export default function Scene() {
       <Stats />
 
       {/* Post-Processing Effects */}
-      {enablePostProcessing && <NoirPostProcessing />}
+      {enablePostProcessing && (
+        <NoirPostProcessing 
+          blackAndWhite={blackAndWhite}
+          filmGrain={filmGrain}
+          vignette={vignette}
+        />
+      )}
     </>
   );
 }
