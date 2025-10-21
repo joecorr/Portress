@@ -1,10 +1,16 @@
 import { useState, useEffect } from "react";
 import { Card } from "../ui/card";
 
+const VEHICLE_NAMES = ["Milk Truck", "Delivery Truck", "Pickup", "Semi Truck"];
+
 export default function ControlsOverlay() {
   const [showControls, setShowControls] = useState(true);
   const [postProcessingEnabled, setPostProcessingEnabled] = useState(true);
   const [fps, setFps] = useState(60);
+  const [selectedVehicle, setSelectedVehicle] = useState<number | null>(null);
+  const [vehicleStates, setVehicleStates] = useState<string[]>(
+    VEHICLE_NAMES.map(() => "parked")
+  );
 
   // Simple FPS counter
   useEffect(() => {
@@ -36,6 +42,22 @@ export default function ControlsOverlay() {
     window.dispatchEvent(new CustomEvent('togglePostProcessing', {
       detail: { enabled: newState }
     }));
+  };
+
+  const sendOnMission = () => {
+    if (selectedVehicle === null) return;
+    
+    // Update vehicle state
+    const newStates = [...vehicleStates];
+    newStates[selectedVehicle] = "on_mission";
+    setVehicleStates(newStates);
+    
+    // Dispatch event to Scene
+    window.dispatchEvent(new CustomEvent('startMission', {
+      detail: { vehicleIndex: selectedVehicle }
+    }));
+    
+    setSelectedVehicle(null);
   };
 
   return (
@@ -110,6 +132,57 @@ export default function ControlsOverlay() {
                 </span>
               </div>
             </div>
+          </Card>
+
+          {/* Mission Control Card */}
+          <Card className="bg-black/90 border border-white/20 p-4 text-white backdrop-blur-sm">
+            <h3 className="text-sm font-semibold mb-3 text-white/80 border-b border-white/20 pb-2">
+              Mission Control
+            </h3>
+            
+            <div className="space-y-2 mb-3">
+              {VEHICLE_NAMES.map((name, idx) => (
+                <button
+                  key={idx}
+                  onClick={() => vehicleStates[idx] === "parked" && setSelectedVehicle(idx)}
+                  disabled={vehicleStates[idx] !== "parked"}
+                  className={`w-full px-3 py-2 rounded text-left text-xs transition-colors ${
+                    vehicleStates[idx] === "on_mission"
+                      ? "bg-green-900/50 text-green-400 cursor-not-allowed"
+                      : selectedVehicle === idx
+                      ? "bg-white text-black"
+                      : "bg-white/10 text-white hover:bg-white/20"
+                  }`}
+                >
+                  <div className="flex justify-between items-center">
+                    <span className="font-medium">{name}</span>
+                    <span className={`text-[10px] px-2 py-0.5 rounded ${
+                      vehicleStates[idx] === "parked" 
+                        ? "bg-gray-700 text-gray-300"
+                        : "bg-green-700 text-green-200"
+                    }`}>
+                      {vehicleStates[idx] === "parked" ? "PARKED" : "ON MISSION"}
+                    </span>
+                  </div>
+                </button>
+              ))}
+            </div>
+            
+            <button
+              onClick={sendOnMission}
+              disabled={selectedVehicle === null}
+              className={`w-full px-4 py-3 rounded-md font-semibold transition-colors ${
+                selectedVehicle !== null
+                  ? "bg-white text-black hover:bg-white/90"
+                  : "bg-white/20 text-white/40 cursor-not-allowed"
+              }`}
+            >
+              Send on Autonomous Mission
+            </button>
+            
+            <p className="text-[10px] text-white/50 mt-2 text-center">
+              Navigate port grounds and avoid pallet obstacles
+            </p>
           </Card>
 
           {/* Aesthetic Info Card */}
