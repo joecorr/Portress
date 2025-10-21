@@ -4,6 +4,40 @@ import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { useMemo, useState, useEffect, useRef } from "react";
 
+// Wooden pallet pile component
+function PalletPile({ position }: { position: [number, number, number] }) {
+  const palletHeight = 0.15;
+  const palletWidth = 1.2;
+  const palletDepth = 1.0;
+  const pileHeight = useMemo(() => 3 + Math.floor(Math.random() * 3), []);
+  const rotation = useMemo(() => Math.random() * Math.PI * 2, []);
+  
+  return (
+    <group position={position} rotation={[0, rotation, 0]}>
+      {Array.from({ length: pileHeight }).map((_, i) => {
+        const offset = (Math.random() - 0.5) * 0.1;
+        const rotationOffset = (Math.random() - 0.5) * 0.1;
+        return (
+          <group key={i} position={[offset, i * palletHeight, offset]} rotation={[0, rotationOffset, 0]}>
+            {/* Main pallet deck */}
+            <mesh position={[0, palletHeight / 2, 0]} castShadow receiveShadow>
+              <boxGeometry args={[palletWidth, palletHeight, palletDepth]} />
+              <meshStandardMaterial color="#5c4033" roughness={0.9} metalness={0.1} />
+            </mesh>
+            {/* Pallet slats */}
+            {[-0.3, 0, 0.3].map((z, idx) => (
+              <mesh key={idx} position={[0, palletHeight / 2, z]} castShadow>
+                <boxGeometry args={[palletWidth, palletHeight * 0.5, 0.08]} />
+                <meshStandardMaterial color="#4a352a" roughness={0.95} />
+              </mesh>
+            ))}
+          </group>
+        );
+      })}
+    </group>
+  );
+}
+
 // Vehicle configurations with normalized scaling to roughly similar real-world sizes
 const VEHICLE_CONFIGS = [
   { path: "/models/milk-truck.glb", scale: 0.5, rotation: 0, name: "Milk Truck" },
@@ -95,6 +129,48 @@ export default function InfiniteParkingLot() {
   const portWidth = 200;
   const portDepth = 200;
   const parkingOffsetZ = -portDepth / 2 + lotDepth / 2;
+
+  // Generate pallet pile positions (pre-calculate to avoid re-randomization)
+  const palletPositions = useMemo(() => {
+    const positions: [number, number, number][] = [];
+    const numPiles = 25;
+    const minDistance = 8;
+    
+    for (let i = 0; i < numPiles; i++) {
+      let attempts = 0;
+      let validPosition = false;
+      let x = 0, z = 0;
+      
+      while (!validPosition && attempts < 50) {
+        x = (Math.random() - 0.5) * (portWidth - 20);
+        z = (Math.random() - 0.5) * (portDepth - 40) + 20;
+        
+        // Check distance from parking area
+        if (z < parkingOffsetZ + lotDepth / 2 + 10) {
+          attempts++;
+          continue;
+        }
+        
+        // Check distance from other piles
+        validPosition = true;
+        for (const pos of positions) {
+          const dx = x - pos[0];
+          const dz = z - pos[2];
+          const dist = Math.sqrt(dx * dx + dz * dz);
+          if (dist < minDistance) {
+            validPosition = false;
+            break;
+          }
+        }
+        attempts++;
+      }
+      
+      if (validPosition) {
+        positions.push([x, 0, z]);
+      }
+    }
+    return positions;
+  }, [portWidth, portDepth, parkingOffsetZ, lotDepth]);
 
   return (
     <group>
@@ -189,6 +265,11 @@ export default function InfiniteParkingLot() {
             );
           })}
         </group>
+      ))}
+
+      {/* Wooden pallet pile obstacles */}
+      {palletPositions.map((pos, idx) => (
+        <PalletPile key={`pallet-${idx}`} position={pos} />
       ))}
     </group>
   );
