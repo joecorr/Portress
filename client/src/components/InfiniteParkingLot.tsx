@@ -4,6 +4,51 @@ import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { useMemo, useState, useEffect, useRef } from "react";
 
+// Floating lamppost component (just the light fixture, no post)
+function FloatingLamppost({ position }: { position: [number, number, number] }) {
+  const bobOffset = useMemo(() => Math.random() * Math.PI * 2, []);
+  const groupRef = useRef<THREE.Group>(null);
+  
+  useFrame((state) => {
+    if (groupRef.current) {
+      const time = state.clock.elapsedTime;
+      const bob = Math.sin(time * 0.5 + bobOffset) * 0.1;
+      groupRef.current.position.y = position[1] + bob;
+    }
+  });
+  
+  return (
+    <group ref={groupRef} position={position}>
+      {/* Light housing */}
+      <mesh position={[0, 0, 0]} castShadow>
+        <cylinderGeometry args={[0.4, 0.5, 0.3, 8]} />
+        <meshStandardMaterial color="#1a1a1a" metalness={0.8} roughness={0.3} />
+      </mesh>
+      
+      {/* Light bulb/glass cover */}
+      <mesh position={[0, -0.25, 0]}>
+        <sphereGeometry args={[0.35, 12, 12]} />
+        <meshStandardMaterial 
+          color="#ffeeaa" 
+          emissive="#ffeeaa"
+          emissiveIntensity={0.5}
+          transparent
+          opacity={0.6}
+        />
+      </mesh>
+      
+      {/* Point light */}
+      <pointLight 
+        position={[0, -0.2, 0]} 
+        intensity={20} 
+        distance={15} 
+        color="#fff8e1"
+        castShadow
+      />
+    </group>
+  );
+}
+
 // Wooden pallet pile component
 function PalletPile({ position }: { position: [number, number, number] }) {
   const palletHeight = 0.15;
@@ -352,6 +397,16 @@ export default function InfiniteParkingLot() {
           </mesh>
         );
       })}
+
+      {/* Floating lampposts in parking garage */}
+      {[-lotWidth / 4, lotWidth / 4].map((x, idx) => (
+        <FloatingLamppost 
+          key={`lamppost-${idx}`} 
+          position={[x, 6, parkingOffsetZ]} 
+        />
+      ))}
+      <FloatingLamppost position={[0, 6.5, parkingOffsetZ + lotDepth / 3]} />
+      <FloatingLamppost position={[0, 6.5, parkingOffsetZ - lotDepth / 3]} />
 
       {/* Render one of each vehicle model */}
       {VEHICLE_CONFIGS.map((config, index) => {
