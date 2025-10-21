@@ -17,6 +17,7 @@ interface PhysicsVehicleProps {
   onMissionComplete: (index: number) => void;
   hitchPositionRef: React.MutableRefObject<[number, number, number]>;
   hitchRotationRef: React.MutableRefObject<number>;
+  chassisBodyRef?: React.MutableRefObject<CANNON.Body | null>;
 }
 
 export default function PhysicsVehicle({
@@ -31,12 +32,13 @@ export default function PhysicsVehicle({
   palletPositions,
   onMissionComplete,
   hitchPositionRef,
-  hitchRotationRef
+  hitchRotationRef,
+  chassisBodyRef
 }: PhysicsVehicleProps) {
   const { scene } = useGLTF(modelPath);
   const groupRef = useRef<THREE.Group>(null);
   const vehicleRef = useRef<CANNON.RaycastVehicle | null>(null);
-  const chassisBodyRef = useRef<CANNON.Body | null>(null);
+  const localChassisBodyRef = useRef<CANNON.Body | null>(null);
   const [groundOffset, setGroundOffset] = useState(0);
   const vehicleHalfLengthRef = useRef(2.1);
   
@@ -83,7 +85,11 @@ export default function PhysicsVehicle({
     chassisBody.addShape(new CANNON.Box(new CANNON.Vec3(truckDims.x / 2, truckDims.y / 2, truckDims.z / 2)));
     chassisBody.position.set(position[0], position[1] + 0.75, position[2]);
     world.addBody(chassisBody);
-    chassisBodyRef.current = chassisBody;
+    localChassisBodyRef.current = chassisBody;
+    
+    if (chassisBodyRef) {
+      chassisBodyRef.current = chassisBody;
+    }
 
     const vehicle = new CANNON.RaycastVehicle({
       chassisBody: chassisBody,
@@ -127,11 +133,14 @@ export default function PhysicsVehicle({
       if (vehicleRef.current) {
         vehicleRef.current.removeFromWorld(world);
       }
-      if (chassisBodyRef.current) {
-        world.removeBody(chassisBodyRef.current);
+      if (localChassisBodyRef.current) {
+        world.removeBody(localChassisBodyRef.current);
+      }
+      if (chassisBodyRef) {
+        chassisBodyRef.current = null;
       }
     };
-  }, [world, position]);
+  }, [world, position, chassisBodyRef]);
 
   useEffect(() => {
     if (onMission && waypoints.length === 0) {
@@ -171,9 +180,9 @@ export default function PhysicsVehicle({
   }, [onMission, palletPositions, position, waypoints.length]);
 
   useFrame((state) => {
-    if (!groupRef.current || !vehicleRef.current || !chassisBodyRef.current) return;
+    if (!groupRef.current || !vehicleRef.current || !localChassisBodyRef.current) return;
 
-    const chassisBody = chassisBodyRef.current;
+    const chassisBody = localChassisBodyRef.current;
     const vehicle = vehicleRef.current;
 
     if (onMission && waypoints.length > 0) {

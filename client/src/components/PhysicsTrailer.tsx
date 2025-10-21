@@ -108,7 +108,7 @@ export default function PhysicsTrailer({
     const deg2rad = (d: number) => d * Math.PI / 180;
     hitchYaw.enableMotor();
     hitchYaw.setMotorSpeed(0);
-    hitchYaw.motorMaxForce = 60;
+    hitchYaw.setMotorMaxForce(60);
 
     world.addConstraint(hitchYaw);
     constraintsRef.current.push(hitchYaw);

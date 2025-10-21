@@ -3,6 +3,9 @@ import { useTexture } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { useMemo, useState, useEffect, useRef } from "react";
+import * as CANNON from "cannon-es";
+import PhysicsVehicle from "./PhysicsVehicle";
+import PhysicsTrailer from "./PhysicsTrailer";
 
 // Trailer component with simplified physics
 function Trailer({ 
@@ -433,7 +436,7 @@ function VehicleInstance({
   );
 }
 
-export default function InfiniteParkingLot() {
+export default function InfiniteParkingLot({ world }: { world: CANNON.World }) {
   const asphaltTexture = useTexture("/textures/asphalt.png");
   const [vehicleMissions, setVehicleMissions] = useState<boolean[]>(
     VEHICLE_CONFIGS.map(() => false)
@@ -445,7 +448,8 @@ export default function InfiniteParkingLot() {
   const vehicleHitchRefs = useMemo(() => 
     VEHICLE_CONFIGS.map(() => ({
       positionRef: { current: [0, 0, 0] as [number, number, number] },
-      rotationRef: { current: 0 }
+      rotationRef: { current: 0 },
+      bodyRef: { current: null as CANNON.Body | null }
     })), 
   []);
   
@@ -600,8 +604,9 @@ export default function InfiniteParkingLot() {
         const z = parkingOffsetZ;
         
         return (
-          <VehicleInstance
+          <PhysicsVehicle
             key={`vehicle-${index}`}
+            world={world}
             modelPath={config.path}
             position={[x, y, z]}
             rotation={0}
@@ -613,17 +618,20 @@ export default function InfiniteParkingLot() {
             onMissionComplete={handleMissionComplete}
             hitchPositionRef={vehicleHitchRefs[index].positionRef}
             hitchRotationRef={vehicleHitchRefs[index].rotationRef}
+            chassisBodyRef={vehicleHitchRefs[index].bodyRef}
           />
         );
       })}
 
       {/* Render trailers for vehicles that have them attached */}
       {VEHICLE_CONFIGS.map((_, index) => {
-        if (!trailerAttachments[index]) return null;
+        if (!trailerAttachments[index] || !vehicleHitchRefs[index].bodyRef.current) return null;
         
         return (
-          <Trailer
+          <PhysicsTrailer
             key={`trailer-${index}`}
+            world={world}
+            truckBody={vehicleHitchRefs[index].bodyRef.current}
             hitchPosRef={vehicleHitchRefs[index].positionRef}
             hitchRotRef={vehicleHitchRefs[index].rotationRef}
           />

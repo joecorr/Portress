@@ -3,6 +3,7 @@ import { OrbitControls, Stats, Environment } from "@react-three/drei";
 import * as THREE from "three";
 import NoirPostProcessing from "./NoirPostProcessing";
 import InfiniteParkingLot from "./InfiniteParkingLot";
+import PhysicsWorld from "./PhysicsWorld";
 
 export default function Scene() {
   const [enablePostProcessing, setEnablePostProcessing] = useState(true);
@@ -62,7 +63,9 @@ export default function Scene() {
       <ambientLight intensity={0.1} />
 
       {/* Infinite Parking Lot with Multiple Vehicle Models */}
-      <InfiniteParkingLot />
+      <PhysicsWorld>
+        {(world) => <InfiniteParkingLot world={world} />}
+      </PhysicsWorld>
 
       {/* Camera Controls - Orbit and explore the port */}
       <OrbitControls
