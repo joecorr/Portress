@@ -91,10 +91,25 @@ export default function InfiniteParkingLot() {
   const lotWidth = VEHICLE_CONFIGS.length * parkingSpotWidth;
   const lotDepth = 12;
 
+  // Port grounds dimensions
+  const portWidth = 200;
+  const portDepth = 200;
+  const parkingOffsetZ = -portDepth / 2 + lotDepth / 2;
+
   return (
     <group>
-      {/* Asphalt parking lot */}
+      {/* Large port grounds (concrete/asphalt) */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]} receiveShadow>
+        <planeGeometry args={[portWidth, portDepth]} />
+        <meshStandardMaterial 
+          color="#3a3a3a"
+          roughness={0.95}
+          metalness={0.05}
+        />
+      </mesh>
+
+      {/* Parking lot area (darker asphalt with texture) */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.01, parkingOffsetZ]} receiveShadow>
         <planeGeometry args={[lotWidth, lotDepth]} />
         <meshStandardMaterial 
           map={asphaltTexture}
@@ -109,7 +124,7 @@ export default function InfiniteParkingLot() {
         return (
           <mesh 
             key={`line-${i}`}
-            position={[x, 0.01, 0]} 
+            position={[x, 0.02, parkingOffsetZ]} 
             rotation={[-Math.PI / 2, 0, 0]}
           >
             <planeGeometry args={[0.15, lotDepth]} />
@@ -122,7 +137,7 @@ export default function InfiniteParkingLot() {
       {VEHICLE_CONFIGS.map((config, index) => {
         const x = (index - VEHICLE_CONFIGS.length / 2 + 0.5) * parkingSpotWidth;
         const y = 0;
-        const z = 0;
+        const z = parkingOffsetZ;
         
         return (
           <VehicleInstance
@@ -136,15 +151,43 @@ export default function InfiniteParkingLot() {
         );
       })}
 
-      {/* Side fence posts */}
+      {/* Side fence posts for parking area */}
       {[-lotWidth / 2 - 2, lotWidth / 2 + 2].map((x, idx) => (
         <group key={`fence-${idx}`}>
           {[-lotDepth / 2 + 2, lotDepth / 2 - 2].map((z, zIdx) => (
-            <mesh key={`post-${zIdx}`} position={[x, 2, z]} castShadow>
+            <mesh key={`post-${zIdx}`} position={[x, 2, parkingOffsetZ + z]} castShadow>
               <cylinderGeometry args={[0.15, 0.15, 4, 8]} />
               <meshStandardMaterial color="#444444" metalness={0.6} roughness={0.4} />
             </mesh>
           ))}
+        </group>
+      ))}
+
+      {/* Port boundary fence */}
+      {[-portWidth / 2, portWidth / 2].map((x, idx) => (
+        <group key={`port-fence-x-${idx}`}>
+          {Array.from({ length: 10 }).map((_, i) => {
+            const z = -portDepth / 2 + (i * portDepth / 9);
+            return (
+              <mesh key={`port-post-${i}`} position={[x, 1.5, z]} castShadow>
+                <cylinderGeometry args={[0.1, 0.1, 3, 6]} />
+                <meshStandardMaterial color="#333333" metalness={0.5} roughness={0.5} />
+              </mesh>
+            );
+          })}
+        </group>
+      ))}
+      {[-portDepth / 2, portDepth / 2].map((z, idx) => (
+        <group key={`port-fence-z-${idx}`}>
+          {Array.from({ length: 10 }).map((_, i) => {
+            const x = -portWidth / 2 + (i * portWidth / 9);
+            return (
+              <mesh key={`port-post-${i}`} position={[x, 1.5, z]} castShadow>
+                <cylinderGeometry args={[0.1, 0.1, 3, 6]} />
+                <meshStandardMaterial color="#333333" metalness={0.5} roughness={0.5} />
+              </mesh>
+            );
+          })}
         </group>
       ))}
     </group>

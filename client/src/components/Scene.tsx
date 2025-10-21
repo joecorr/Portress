@@ -25,16 +25,16 @@ export default function Scene() {
       {/* Dramatic Noir Lighting Setup */}
       {/* Key light - strong directional from upper right */}
       <directionalLight
-        position={[10, 15, 5]}
+        position={[50, 80, 20]}
         intensity={2.5}
         castShadow
         shadow-mapSize-width={2048}
         shadow-mapSize-height={2048}
-        shadow-camera-far={50}
-        shadow-camera-left={-20}
-        shadow-camera-right={20}
-        shadow-camera-top={20}
-        shadow-camera-bottom={-20}
+        shadow-camera-far={200}
+        shadow-camera-left={-120}
+        shadow-camera-right={120}
+        shadow-camera-top={120}
+        shadow-camera-bottom={-120}
         shadow-bias={-0.0001}
       />
       
@@ -58,15 +58,15 @@ export default function Scene() {
       {/* Infinite Parking Lot with Multiple Vehicle Models */}
       <InfiniteParkingLot />
 
-      {/* Camera Controls - Orbit and explore the parking lot */}
+      {/* Camera Controls - Orbit and explore the port */}
       <OrbitControls
         enablePan={true}
         enableZoom={true}
         enableRotate={true}
-        minDistance={10}
-        maxDistance={200}
+        minDistance={20}
+        maxDistance={300}
         maxPolarAngle={Math.PI / 2.2}
-        target={[0, 0, 0]}
+        target={[0, 0, -40]}
       />
 
       {/* Performance Stats */}
