@@ -13,19 +13,23 @@ function Trailer({
   hitchRotRef: React.MutableRefObject<number>;
 }) {
   const groupRef = useRef<THREE.Group>(null);
-  const [initialPos] = useState(() => [
-    hitchPosRef.current[0],
-    hitchPosRef.current[1],
-    hitchPosRef.current[2] - 2
-  ] as [number, number, number]);
-  const trailerPosRef = useRef<[number, number, number]>(initialPos);
-  const trailerRotRef = useRef(hitchRotRef.current);
-  const velocityRef = useRef<[number, number]>([0, 0]);
-  
   const trailerLength = 3.5;
   const trailerWidth = 2.0;
   const trailerHeight = 0.6;
   const hitchToFrontEdge = 0.3;
+  
+  const [initialPos] = useState(() => {
+    const heading = hitchRotRef.current;
+    const frontOffset = trailerLength / 2 + hitchToFrontEdge;
+    return [
+      hitchPosRef.current[0] - Math.sin(heading) * frontOffset,
+      hitchPosRef.current[1],
+      hitchPosRef.current[2] - Math.cos(heading) * frontOffset
+    ] as [number, number, number];
+  });
+  const trailerPosRef = useRef<[number, number, number]>(initialPos);
+  const trailerRotRef = useRef(hitchRotRef.current);
+  const velocityRef = useRef<[number, number]>([0, 0]);
   
   useFrame(() => {
     if (!groupRef.current) return;
@@ -42,8 +46,8 @@ function Trailer({
     const dx = targetHitchX - trailerFrontX;
     const dz = targetHitchZ - trailerFrontZ;
     
-    const stiffness = 0.12;
-    const damping = 0.88;
+    const stiffness = 0.22;
+    const damping = 0.85;
     
     velocityRef.current[0] += dx * stiffness;
     velocityRef.current[1] += dz * stiffness;
@@ -271,6 +275,7 @@ function VehicleInstance({
   const currentRotRef = useRef(0);
   const [waypoints, setWaypoints] = useState<[number, number, number][]>([]);
   const waypointIndexRef = useRef(0);
+  const vehicleHalfLengthRef = useRef(1.5);
   
   const clonedScene = useMemo(() => {
     const cloned = scene.clone();
@@ -291,6 +296,10 @@ function VehicleInstance({
     const box = new THREE.Box3().setFromObject(tempScene);
     const offset = -box.min.y;
     setGroundOffset(offset);
+    
+    const size = new THREE.Vector3();
+    box.getSize(size);
+    vehicleHalfLengthRef.current = Math.max(size.x, size.z) / 2;
   }, [clonedScene, scale]);
 
   useEffect(() => {
@@ -403,12 +412,15 @@ function VehicleInstance({
       groupRef.current.rotation.y = currentRot + additionalRotation;
     }
     
+    const heading = currentRotRef.current;
+    const hitchBack = vehicleHalfLengthRef.current + 0.5;
+    
     hitchPositionRef.current = [
-      currentPosRef.current[0],
+      currentPosRef.current[0] - Math.sin(heading) * hitchBack,
       currentPosRef.current[1],
-      currentPosRef.current[2]
+      currentPosRef.current[2] - Math.cos(heading) * hitchBack
     ];
-    hitchRotationRef.current = currentRotRef.current + additionalRotation;
+    hitchRotationRef.current = heading;
   });
 
   return (
