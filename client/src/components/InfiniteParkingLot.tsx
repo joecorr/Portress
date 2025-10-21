@@ -120,6 +120,7 @@ function Trailer({
 function FloatingLamppost({ position }: { position: [number, number, number] }) {
   const bobOffset = useMemo(() => Math.random() * Math.PI * 2, []);
   const groupRef = useRef<THREE.Group>(null);
+  const spotLightRef = useRef<THREE.SpotLight>(null);
   
   useFrame((state) => {
     if (groupRef.current) {
@@ -149,13 +150,25 @@ function FloatingLamppost({ position }: { position: [number, number, number] }) 
         />
       </mesh>
       
-      {/* Point light */}
-      <pointLight 
-        position={[0, -0.2, 0]} 
-        intensity={20} 
-        distance={15} 
+      {/* Spot light creating cone below */}
+      <spotLight 
+        ref={spotLightRef}
+        position={[0, -0.3, 0]}
+        angle={Math.PI / 4}
+        penumbra={0.3}
+        intensity={80}
+        distance={20}
         color="#fff8e1"
         castShadow
+        target-position={[0, -10, 0]}
+      />
+      
+      {/* Helper point light for ambient fill */}
+      <pointLight 
+        position={[0, -0.2, 0]} 
+        intensity={8} 
+        distance={10} 
+        color="#fff8e1"
       />
     </group>
   );
