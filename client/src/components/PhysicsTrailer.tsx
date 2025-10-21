@@ -61,7 +61,7 @@ export default function PhysicsTrailer({
       indexForwardAxis: 2
     });
 
-    const axleZ = -trailerDims.z * 0.2;
+    const axleZ = -trailerDims.z * 0.15;
     const axleHalfWidth = trailerDims.x / 2 - 0.15;
 
     const trWheel = {
@@ -113,8 +113,8 @@ export default function PhysicsTrailer({
     world.addConstraint(hitchYaw);
     constraintsRef.current.push(hitchYaw);
 
-    const keepLength = 0.02;
-    const hitchKeeper = new CANNON.DistanceConstraint(truckBody, trailerBody, keepLength, 1e6);
+    const keepLength = 0;
+    const hitchKeeper = new CANNON.DistanceConstraint(truckBody, trailerBody, keepLength, 1e5);
     world.addConstraint(hitchKeeper);
     constraintsRef.current.push(hitchKeeper);
 

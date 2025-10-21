@@ -249,10 +249,8 @@ export default function PhysicsVehicle({
       groupRef.current.quaternion.multiply(additionalQuat);
     }
 
-    const heading = Math.atan2(
-      2 * (chassisBody.quaternion.w * chassisBody.quaternion.y + chassisBody.quaternion.x * chassisBody.quaternion.z),
-      1 - 2 * (chassisBody.quaternion.y * chassisBody.quaternion.y + chassisBody.quaternion.z * chassisBody.quaternion.z)
-    );
+    const forward = chassisBody.quaternion.vmult(new CANNON.Vec3(0, 0, 1));
+    const heading = Math.atan2(forward.x, forward.z);
     const hitchBack = vehicleHalfLengthRef.current + 0.5;
     
     hitchPositionRef.current = [

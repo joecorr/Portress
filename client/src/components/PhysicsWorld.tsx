@@ -1,4 +1,4 @@
-import { useRef, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as CANNON from 'cannon-es';
 
@@ -7,15 +7,15 @@ interface PhysicsWorldProps {
 }
 
 export default function PhysicsWorld({ children }: PhysicsWorldProps) {
-  const worldRef = useRef<CANNON.World | null>(null);
+  const [world, setWorld] = useState<CANNON.World | null>(null);
 
   useEffect(() => {
-    const world = new CANNON.World({
+    const newWorld = new CANNON.World({
       gravity: new CANNON.Vec3(0, -9.81, 0)
     });
     
-    world.broadphase = new CANNON.SAPBroadphase(world);
-    world.allowSleep = true;
+    newWorld.broadphase = new CANNON.SAPBroadphase(newWorld);
+    newWorld.allowSleep = true;
 
     const groundMat = new CANNON.Material('ground');
     const tireMat = new CANNON.Material('tire');
@@ -25,7 +25,7 @@ export default function PhysicsWorld({ children }: PhysicsWorldProps) {
       contactEquationStiffness: 1e7,
       contactEquationRelaxation: 3
     });
-    world.addContactMaterial(groundTireCM);
+    newWorld.addContactMaterial(groundTireCM);
 
     const groundBody = new CANNON.Body({
       mass: 0,
@@ -33,26 +33,26 @@ export default function PhysicsWorld({ children }: PhysicsWorldProps) {
     });
     groundBody.addShape(new CANNON.Plane());
     groundBody.quaternion.setFromEuler(-Math.PI / 2, 0, 0);
-    world.addBody(groundBody);
+    newWorld.addBody(groundBody);
 
-    worldRef.current = world;
+    setWorld(newWorld);
 
     return () => {
-      world.bodies.forEach(body => world.removeBody(body));
-      world.constraints.forEach(constraint => world.removeConstraint(constraint));
+      newWorld.bodies.forEach(body => newWorld.removeBody(body));
+      newWorld.constraints.forEach(constraint => newWorld.removeConstraint(constraint));
     };
   }, []);
 
   useFrame((_, delta) => {
-    if (worldRef.current) {
+    if (world) {
       const dt = Math.min(delta, 1 / 60);
-      worldRef.current.step(1 / 60, dt, 3);
+      world.step(1 / 60, dt, 3);
     }
   });
 
-  if (!worldRef.current) return null;
+  if (!world) return null;
 
-  return <>{children(worldRef.current)}</>;
+  return <>{children(world)}</>;
 }
 
 export { CANNON };
