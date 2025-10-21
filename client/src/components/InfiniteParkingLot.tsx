@@ -16,16 +16,16 @@ function Trailer({
   const [initialPos] = useState(() => [
     hitchPosRef.current[0],
     hitchPosRef.current[1],
-    hitchPosRef.current[2] - 4
+    hitchPosRef.current[2] - 2
   ] as [number, number, number]);
   const trailerPosRef = useRef<[number, number, number]>(initialPos);
   const trailerRotRef = useRef(hitchRotRef.current);
   const velocityRef = useRef<[number, number]>([0, 0]);
   
-  const trailerLength = 5.5;
-  const trailerWidth = 2.8;
-  const trailerHeight = 0.8;
-  const hitchOffset = 2.0;
+  const trailerLength = 3.5;
+  const trailerWidth = 2.0;
+  const trailerHeight = 0.6;
+  const hitchToFrontEdge = 0.3;
   
   useFrame(() => {
     if (!groupRef.current) return;
@@ -33,14 +33,14 @@ function Trailer({
     const hitchPosition = hitchPosRef.current;
     const hitchRotation = hitchRotRef.current;
     
-    const targetHitchX = hitchPosition[0] - Math.sin(hitchRotation) * hitchOffset;
-    const targetHitchZ = hitchPosition[2] - Math.cos(hitchRotation) * hitchOffset;
+    const targetHitchX = hitchPosition[0];
+    const targetHitchZ = hitchPosition[2];
     
-    const trailerCenterX = trailerPosRef.current[0];
-    const trailerCenterZ = trailerPosRef.current[2];
+    const trailerFrontX = trailerPosRef.current[0] + Math.sin(trailerRotRef.current) * (trailerLength / 2 + hitchToFrontEdge);
+    const trailerFrontZ = trailerPosRef.current[2] + Math.cos(trailerRotRef.current) * (trailerLength / 2 + hitchToFrontEdge);
     
-    const dx = targetHitchX - trailerCenterX;
-    const dz = targetHitchZ - trailerCenterZ;
+    const dx = targetHitchX - trailerFrontX;
+    const dz = targetHitchZ - trailerFrontZ;
     
     const stiffness = 0.12;
     const damping = 0.88;
@@ -54,7 +54,10 @@ function Trailer({
     trailerPosRef.current[0] += velocityRef.current[0];
     trailerPosRef.current[2] += velocityRef.current[1];
     
-    const targetRot = Math.atan2(dx, dz);
+    const targetRot = Math.atan2(
+      targetHitchX - trailerPosRef.current[0],
+      targetHitchZ - trailerPosRef.current[2]
+    );
     const rotDiff = targetRot - trailerRotRef.current;
     let normalizedRotDiff = rotDiff;
     
@@ -80,36 +83,36 @@ function Trailer({
       </mesh>
       
       {/* Trailer sides */}
-      <mesh position={[trailerWidth / 2 + 0.05, trailerHeight + 0.3, 0]} castShadow>
-        <boxGeometry args={[0.1, 0.6, trailerLength]} />
+      <mesh position={[trailerWidth / 2 + 0.05, trailerHeight + 0.25, 0]} castShadow>
+        <boxGeometry args={[0.08, 0.5, trailerLength]} />
         <meshStandardMaterial color="#1a1a1a" roughness={0.7} metalness={0.2} />
       </mesh>
-      <mesh position={[-trailerWidth / 2 - 0.05, trailerHeight + 0.3, 0]} castShadow>
-        <boxGeometry args={[0.1, 0.6, trailerLength]} />
+      <mesh position={[-trailerWidth / 2 - 0.05, trailerHeight + 0.25, 0]} castShadow>
+        <boxGeometry args={[0.08, 0.5, trailerLength]} />
         <meshStandardMaterial color="#1a1a1a" roughness={0.7} metalness={0.2} />
       </mesh>
-      <mesh position={[0, trailerHeight + 0.3, trailerLength / 2 + 0.05]} castShadow>
-        <boxGeometry args={[trailerWidth, 0.6, 0.1]} />
+      <mesh position={[0, trailerHeight + 0.25, -trailerLength / 2 - 0.04]} castShadow>
+        <boxGeometry args={[trailerWidth, 0.5, 0.08]} />
         <meshStandardMaterial color="#1a1a1a" roughness={0.7} metalness={0.2} />
       </mesh>
       
       {/* Wheels */}
-      {[-1.5, 1.5].map((x, idx) => (
+      {[-0.7, 0.7].map((x, idx) => (
         <group key={idx}>
-          <mesh position={[x, 0.25, -1.5]} rotation={[0, 0, Math.PI / 2]} castShadow>
-            <cylinderGeometry args={[0.35, 0.35, 0.3, 12]} />
+          <mesh position={[x, 0.25, -0.8]} rotation={[0, 0, Math.PI / 2]} castShadow>
+            <cylinderGeometry args={[0.3, 0.3, 0.25, 12]} />
             <meshStandardMaterial color="#111111" roughness={0.9} />
           </mesh>
-          <mesh position={[x, 0.25, 1.5]} rotation={[0, 0, Math.PI / 2]} castShadow>
-            <cylinderGeometry args={[0.35, 0.35, 0.3, 12]} />
+          <mesh position={[x, 0.25, 0.8]} rotation={[0, 0, Math.PI / 2]} castShadow>
+            <cylinderGeometry args={[0.3, 0.3, 0.25, 12]} />
             <meshStandardMaterial color="#111111" roughness={0.9} />
           </mesh>
         </group>
       ))}
       
-      {/* Hitch connector */}
-      <mesh position={[0, 0.4, trailerLength / 2 + 0.5]} castShadow>
-        <boxGeometry args={[0.2, 0.2, 1]} />
+      {/* Hitch connector at front */}
+      <mesh position={[0, 0.35, trailerLength / 2 + hitchToFrontEdge]} castShadow>
+        <boxGeometry args={[0.15, 0.15, 0.6]} />
         <meshStandardMaterial color="#444444" metalness={0.7} roughness={0.4} />
       </mesh>
     </group>
