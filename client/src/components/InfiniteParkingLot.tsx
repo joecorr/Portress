@@ -11,29 +11,31 @@ function PalletPile({ position }: { position: [number, number, number] }) {
   const palletDepth = 1.0;
   const pileHeight = useMemo(() => 3 + Math.floor(Math.random() * 3), []);
   const rotation = useMemo(() => Math.random() * Math.PI * 2, []);
+  const palletOffsets = useMemo(() => {
+    return Array.from({ length: pileHeight }, () => ({
+      offset: (Math.random() - 0.5) * 0.1,
+      rotationOffset: (Math.random() - 0.5) * 0.1
+    }));
+  }, [pileHeight]);
   
   return (
     <group position={position} rotation={[0, rotation, 0]}>
-      {Array.from({ length: pileHeight }).map((_, i) => {
-        const offset = (Math.random() - 0.5) * 0.1;
-        const rotationOffset = (Math.random() - 0.5) * 0.1;
-        return (
-          <group key={i} position={[offset, i * palletHeight, offset]} rotation={[0, rotationOffset, 0]}>
-            {/* Main pallet deck */}
-            <mesh position={[0, palletHeight / 2, 0]} castShadow receiveShadow>
-              <boxGeometry args={[palletWidth, palletHeight, palletDepth]} />
-              <meshStandardMaterial color="#5c4033" roughness={0.9} metalness={0.1} />
+      {palletOffsets.map((offsets, i) => (
+        <group key={i} position={[offsets.offset, i * palletHeight, offsets.offset]} rotation={[0, offsets.rotationOffset, 0]}>
+          {/* Main pallet deck */}
+          <mesh position={[0, palletHeight / 2, 0]} castShadow receiveShadow>
+            <boxGeometry args={[palletWidth, palletHeight, palletDepth]} />
+            <meshStandardMaterial color="#5c4033" roughness={0.9} metalness={0.1} />
+          </mesh>
+          {/* Pallet slats */}
+          {[-0.3, 0, 0.3].map((z, idx) => (
+            <mesh key={idx} position={[0, palletHeight / 2, z]} castShadow>
+              <boxGeometry args={[palletWidth, palletHeight * 0.5, 0.08]} />
+              <meshStandardMaterial color="#4a352a" roughness={0.95} />
             </mesh>
-            {/* Pallet slats */}
-            {[-0.3, 0, 0.3].map((z, idx) => (
-              <mesh key={idx} position={[0, palletHeight / 2, z]} castShadow>
-                <boxGeometry args={[palletWidth, palletHeight * 0.5, 0.08]} />
-                <meshStandardMaterial color="#4a352a" roughness={0.95} />
-              </mesh>
-            ))}
-          </group>
-        );
-      })}
+          ))}
+        </group>
+      ))}
     </group>
   );
 }
@@ -46,23 +48,43 @@ const VEHICLE_CONFIGS = [
   { path: "/models/semi-truck.glb", scale: 2.5, rotation: -Math.PI / 2, name: "Semi Truck" },
 ];
 
+interface VehicleState {
+  isOnMission: boolean;
+  targetPosition: [number, number, number] | null;
+  currentPosition: [number, number, number];
+  currentRotation: number;
+  waypoints: [number, number, number][];
+}
+
 function VehicleInstance({ 
   modelPath, 
   position, 
   rotation,
   additionalRotation,
-  scale 
+  scale,
+  vehicleIndex,
+  onMission,
+  palletPositions,
+  onMissionComplete
 }: { 
   modelPath: string; 
   position: [number, number, number]; 
   rotation: number;
   additionalRotation: number;
   scale: number;
+  vehicleIndex: number;
+  onMission: boolean;
+  palletPositions: [number, number, number][];
+  onMissionComplete: (index: number) => void;
 }) {
   const { scene } = useGLTF(modelPath);
   const [groundOffset, setGroundOffset] = useState(0);
   const groupRef = useRef<THREE.Group>(null);
   const timeOffset = useMemo(() => Math.random() * Math.PI * 2, []);
+  const currentPosRef = useRef<[number, number, number]>(position);
+  const currentRotRef = useRef(0);
+  const [waypoints, setWaypoints] = useState<[number, number, number][]>([]);
+  const waypointIndexRef = useRef(0);
   
   const clonedScene = useMemo(() => {
     const cloned = scene.clone();
@@ -85,20 +107,114 @@ function VehicleInstance({
     setGroundOffset(offset);
   }, [clonedScene, scale]);
 
+  useEffect(() => {
+    if (onMission && waypoints.length === 0) {
+      const newWaypoints: [number, number, number][] = [];
+      const numWaypoints = 8 + Math.floor(Math.random() * 5);
+      
+      for (let i = 0; i < numWaypoints; i++) {
+        let validWaypoint = false;
+        let attempts = 0;
+        
+        while (!validWaypoint && attempts < 30) {
+          const x = (Math.random() - 0.5) * 180;
+          const z = (Math.random() - 0.5) * 150 + 25;
+          
+          validWaypoint = true;
+          for (const palletPos of palletPositions) {
+            const dx = x - palletPos[0];
+            const dz = z - palletPos[2];
+            const dist = Math.sqrt(dx * dx + dz * dz);
+            if (dist < 5) {
+              validWaypoint = false;
+              break;
+            }
+          }
+          
+          if (validWaypoint) {
+            newWaypoints.push([x, 0, z]);
+          }
+          attempts++;
+        }
+      }
+      
+      newWaypoints.push(position);
+      setWaypoints(newWaypoints);
+      waypointIndexRef.current = 0;
+    }
+  }, [onMission, palletPositions, position, waypoints.length]);
+
   useFrame((state) => {
-    if (groupRef.current) {
+    if (!groupRef.current) return;
+
+    if (onMission && waypoints.length > 0) {
+      const targetWaypoint = waypoints[waypointIndexRef.current];
+      if (!targetWaypoint) return;
+
+      const currentPos = currentPosRef.current;
+      const dx = targetWaypoint[0] - currentPos[0];
+      const dz = targetWaypoint[2] - currentPos[2];
+      const distance = Math.sqrt(dx * dx + dz * dz);
+
+      if (distance < 1) {
+        waypointIndexRef.current++;
+        if (waypointIndexRef.current >= waypoints.length) {
+          setWaypoints([]);
+          currentPosRef.current = position;
+          currentRotRef.current = 0;
+          onMissionComplete(vehicleIndex);
+        }
+      } else {
+        const speed = 0.15;
+        let moveX = (dx / distance) * speed;
+        let moveZ = (dz / distance) * speed;
+        
+        let proposedX = currentPos[0] + moveX;
+        let proposedZ = currentPos[2] + moveZ;
+        
+        let tooClose = false;
+        for (const palletPos of palletPositions) {
+          const pdx = proposedX - palletPos[0];
+          const pdz = proposedZ - palletPos[2];
+          const palletDist = Math.sqrt(pdx * pdx + pdz * pdz);
+          if (palletDist < 3) {
+            tooClose = true;
+            const avoidAngle = Math.atan2(pdz, pdx);
+            moveX += Math.cos(avoidAngle) * 0.05;
+            moveZ += Math.sin(avoidAngle) * 0.05;
+            break;
+          }
+        }
+        
+        const newPos: [number, number, number] = [
+          currentPos[0] + moveX,
+          currentPos[1],
+          currentPos[2] + moveZ
+        ];
+        currentPosRef.current = newPos;
+        
+        const targetRotation = Math.atan2(dx, dz);
+        currentRotRef.current = targetRotation;
+        
+        groupRef.current.position.set(newPos[0], newPos[1] + groundOffset, newPos[2]);
+        groupRef.current.rotation.y = targetRotation + additionalRotation;
+      }
+    } else {
       const time = state.clock.elapsedTime + timeOffset;
+      const currentPos = currentPosRef.current;
+      const currentRot = currentRotRef.current;
       
       const rumbleX = Math.sin(time * 15) * 0.003;
       const rumbleZ = Math.cos(time * 12) * 0.003;
       const rumbleY = Math.sin(time * 20) * 0.002;
       
-      groupRef.current.position.x = position[0] + rumbleX;
-      groupRef.current.position.y = position[1] + groundOffset + rumbleY;
-      groupRef.current.position.z = position[2] + rumbleZ;
+      groupRef.current.position.x = currentPos[0] + rumbleX;
+      groupRef.current.position.y = currentPos[1] + groundOffset + rumbleY;
+      groupRef.current.position.z = currentPos[2] + rumbleZ;
       
       groupRef.current.rotation.x = Math.sin(time * 8) * 0.002;
       groupRef.current.rotation.z = Math.cos(time * 10) * 0.002;
+      groupRef.current.rotation.y = currentRot + additionalRotation;
     }
   });
 
@@ -106,7 +222,6 @@ function VehicleInstance({
     <group ref={groupRef}>
       <primitive 
         object={clonedScene} 
-        rotation={[0, rotation + additionalRotation, 0]}
         scale={scale}
       />
     </group>
@@ -115,11 +230,40 @@ function VehicleInstance({
 
 export default function InfiniteParkingLot() {
   const asphaltTexture = useTexture("/textures/asphalt.png");
+  const [vehicleMissions, setVehicleMissions] = useState<boolean[]>(
+    VEHICLE_CONFIGS.map(() => false)
+  );
   
   useMemo(() => {
     asphaltTexture.wrapS = asphaltTexture.wrapT = THREE.RepeatWrapping;
     asphaltTexture.repeat.set(25, 10);
   }, [asphaltTexture]);
+
+  useEffect(() => {
+    const handleMissionStart = (e: CustomEvent) => {
+      const vehicleIndex = e.detail.vehicleIndex;
+      setVehicleMissions(prev => {
+        const newMissions = [...prev];
+        newMissions[vehicleIndex] = true;
+        return newMissions;
+      });
+    };
+
+    window.addEventListener('startMission', handleMissionStart as EventListener);
+    return () => window.removeEventListener('startMission', handleMissionStart as EventListener);
+  }, []);
+
+  const handleMissionComplete = (vehicleIndex: number) => {
+    setVehicleMissions(prev => {
+      const newMissions = [...prev];
+      newMissions[vehicleIndex] = false;
+      return newMissions;
+    });
+    
+    window.dispatchEvent(new CustomEvent('missionCompleted', {
+      detail: { vehicleIndex }
+    }));
+  };
 
   const parkingSpotWidth = 8;
   const lotWidth = VEHICLE_CONFIGS.length * parkingSpotWidth;
@@ -223,6 +367,10 @@ export default function InfiniteParkingLot() {
             rotation={0}
             additionalRotation={config.rotation}
             scale={config.scale}
+            vehicleIndex={index}
+            onMission={vehicleMissions[index]}
+            palletPositions={palletPositions}
+            onMissionComplete={handleMissionComplete}
           />
         );
       })}

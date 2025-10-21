@@ -34,6 +34,20 @@ export default function ControlsOverlay() {
     return () => cancelAnimationFrame(rafId);
   }, []);
 
+  useEffect(() => {
+    const handleMissionComplete = (e: CustomEvent) => {
+      const vehicleIndex = e.detail.vehicleIndex;
+      setVehicleStates(prev => {
+        const newStates = [...prev];
+        newStates[vehicleIndex] = "parked";
+        return newStates;
+      });
+    };
+
+    window.addEventListener('missionCompleted', handleMissionComplete as EventListener);
+    return () => window.removeEventListener('missionCompleted', handleMissionComplete as EventListener);
+  }, []);
+
   const togglePostProcessing = () => {
     const newState = !postProcessingEnabled;
     setPostProcessingEnabled(newState);
